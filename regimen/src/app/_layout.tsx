@@ -1,10 +1,11 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, useFonts } from '@expo-google-fonts/inter';
-import { Slot, usePathname, router } from 'expo-router';
+import { Slot, usePathname, router, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { installErrorReporting, reportError } from '@/lib/errors';
 import AuthScreen from '@/screens/AuthScreen';
 import { Shell } from '@/screens/Shell';
 import { boot, getState, useUI } from '@/store/store';
@@ -13,6 +14,19 @@ import { initAppearance, useAppearance } from '@/ui/appearance';
 import { C } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+installErrorReporting();
+
+/** Shown instead of a blank screen if a screen crashes. The error is reported, and "Try again" re-renders. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => { reportError('render', error); }, [error]);
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, backgroundColor: C.bg }}>
+      <T size={17} w={500}>Something went wrong</T>
+      <Muted size={13} style={{ textAlign: 'center', maxWidth: 360 }}>Sorry about that. We've been told about it automatically. Your data is safe.</Muted>
+      <Btn variant="primary" title="Try again" onPress={retry} />
+    </View>
+  );
+}
 
 export default function RootLayout() {
   const [fonts] = useFonts({

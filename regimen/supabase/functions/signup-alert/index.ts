@@ -6,6 +6,8 @@
 // Auth: POST must carry the 'lifecycle_cron_auth' secret (app_secrets). Body {"test": true} sends a test alert.
 // Body {"grant": {"email": "…", "name": "…"}} emails that person that they've been given free lifetime access
 // (sent after their subscriptions row is set to 'comp').
+// Body {"error": {…}} emails the owner an app error report (from the client_errors trigger,
+// migrations/20261216000000_client_errors.sql, which also limits how often this is sent).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
@@ -28,7 +30,8 @@ Deno.serve(async req => {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) return json({ skipped: "RESEND_API_KEY is not set" });
   const from = (await secret("email_from")) || "Regimen <hello@regimenfit.ca>";
-  const b = await req.json().catch(() => ({})) as { test?: boolean; email?: string; name?: string; provider?: string; created_at?: string; grant?: { email?: string; name?: string } };
+  const b = await req.json().catch(() => ({})) as { test?: boolean; email?: string; name?: string; provider?: string; created_at?: string; grant?: { email?: string; name?: string };
+    error?: { kind?: string; message?: string; stack?: string; screen?: string; app_version?: string; user_agent?: string; user_email?: string; internal?: boolean; seen_24h?: number; created_at?: string } };
   const send = async (to: string, subject: string, html: string, text: string) => {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -59,6 +62,23 @@ Deno.serve(async req => {
 
   const to = await secret("signup_alert_to");
   if (!to) return json({ skipped: "signup_alert_to is not set" });
+
+  if (b.error) {
+    const e = b.error;
+    const when = new Date(e.created_at || Date.now()).toLocaleString("en-CA", { timeZone: "America/Edmonton", dateStyle: "medium", timeStyle: "short" });
+    const kind = e.kind === "render" ? "A screen crashed (the user saw \"Something went wrong\")" : e.kind === "rejection" ? "Something failed in the background" : "An error happened";
+    const who = e.user_email ? `${e.user_email}${e.internal ? " (you / internal)" : ""}` : "Not signed in";
+    const lines = [kind, `Error: ${e.message || "—"}`, `Screen: ${e.screen || "—"}`, `User: ${who}`, `Seen: ${e.seen_24h || 1} time(s) in the last 24 hours`,
+      `When: ${when} (Edmonton)`, `Device: ${e.user_agent || "—"}`, `Release: ${(e.app_version || "—").slice(0, 7)}`];
+    const note = "You'll get at most one email per error every 6 hours, and at most 10 error emails a day. Forward this to Claude to get it fixed.";
+    const text = `${lines.join("\n")}\n\n${e.stack ? `Details:\n${e.stack}\n\n` : ""}${note}`;
+    const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#15161d;max-width:640px">` +
+      `<p>${lines.map(esc).join("<br>")}</p>` +
+      (e.stack ? `<pre style="white-space:pre-wrap;font-size:12px;background:#f3efe7;padding:12px;border-radius:8px">${esc(e.stack)}</pre>` : "") +
+      `<p style="color:#75727f">${esc(note)}</p></div>`;
+    return await send(to, `Regimen error: ${String(e.message || "unknown").slice(0, 80)}`, html, text);
+  }
+
   const email = b.test ? "test@example.com" : String(b.email || "unknown");
   const name = b.test ? "Test sign-up" : String(b.name || "");
   const provider = b.test ? "test" : String(b.provider || "email");
