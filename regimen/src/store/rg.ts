@@ -163,7 +163,7 @@ export const RG = {
   /* quotes, weights, charts, check-ins */
   quoteList: () => D.quoteList(getState()),
   todayQuote: (offset = 0) => D.todayQuote(getState(), D.localToday(), offset),
-  pts: D.pts, rolling: D.rolling,
+  pts: D.pts, rolling: D.rolling, datePts: D.datePts, weightTrend: D.weightTrend,
   avgWeight: (d?: ISODate, n?: number) => D.avgWeight(getState().weights, d || D.localToday(), n),
   logWeight(kg: number, date?: ISODate) { D.logWeight(ctx(), kg, date); commit(); },
   nextCheckIn: () => D.nextCheckIn(ctx()),

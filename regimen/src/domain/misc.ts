@@ -52,6 +52,23 @@ export const rolling = (vals: (number | null)[], n: number) => vals.map((_, i) =
   return a.length ? sum(a) / a.length : null;
 });
 
+/** Weight trend by calendar days: each weigh-in with the average of every weigh-in in the `days` days ending that
+    day. (Averaging the last N weigh-ins instead would mix in readings from weeks ago when someone weighs in rarely.) */
+export function weightTrend(ws: { date: ISODate; kg: number }[], days = 7) {
+  const s = ws.filter(w => w.kg > 0).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+  return s.map(w => {
+    const from = add(w.date, -(days - 1));
+    const win = s.filter(x => x.date >= from && x.date <= w.date);
+    return { date: w.date, kg: w.kg, avg: sum(win.map(x => x.kg)) / win.length };
+  });
+}
+
+/** SVG polyline points placed by date between `from` and `to`, so gaps between weigh-ins show as time. */
+export const datePts = (points: { date: ISODate; v: number }[], from: ISODate, to: ISODate, w: number, h: number, lo: number, hi: number) => {
+  const span = Math.max(1, diff(from, to));
+  return points.map(p => `${(Math.min(1, Math.max(0, diff(from, p.date) / span)) * w).toFixed(1)},${(h - (p.v - lo) / ((hi - lo) || 1) * h).toFixed(1)}`).join(' ');
+};
+
 /* ── Safety ── */
 /** Mifflin-St Jeor basal metabolic rate. */
 export function bmr(p: Pick<Profile, 'weightKg' | 'heightCm' | 'age' | 'sex'>) {

@@ -14,12 +14,14 @@ export default function ProgressScreen() {
   const cis = S.checkins.slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const first = cis[0], last = cis[cis.length - 1], prev = cis[cis.length - 2];
 
-  // weight: last 8 weeks, 7-day rolling average
+  // weight: last 8 weeks. The trend is the average of the weigh-ins in the 7 days up to each one (by date), and the
+  // change compares the trend at the first weigh-in in the window with the trend now.
   const since = RG.add(T0, -56);
-  const wl = S.weights.filter(w => w.date >= since); const ws = wl.map(w => w.kg);
-  const av = RG.rolling(ws, 7).map(v => v ?? 0);
+  const wl = RG.weightTrend(S.weights, 7).filter(w => w.date >= since); const ws = wl.map(w => w.kg);
   const lo = Math.min(...ws) - 0.3, hi = Math.max(...ws) + 0.3;
-  const trendNow = av[av.length - 1], trendThen = av[Math.min(6, av.length - 1)];
+  const trendNow = wl.length ? wl[wl.length - 1].avg : 0, trendThen = wl.length ? wl[0].avg : 0;
+  const chartFrom = wl.length ? wl[0].date : since;
+  const line = (k: 'kg' | 'avg') => RG.datePts(wl.map(w => ({ date: w.date, v: w[k] })), chartFrom, T0, 600, 140, lo, hi);
 
   const changes = first && last && first !== last
     ? [{ label: 'Weight', a: first.kg, b: last.kg, unit: wu, fmt: bw }].concat(MEAS.map(([k, l]) => ({ label: l, a: first[k], b: last[k], unit: lu, fmt: len })))
@@ -44,14 +46,16 @@ export default function ProgressScreen() {
         <Btn variant="primary" icon="plus" title="New check-in" onPress={() => RG.go('checkins', { new: true })} />
       </Row>
 
-      <Section title="Weight trend" sub="7-day average over the last 8 weeks. Single days are just water and food." right={<Btn variant="ghost" title="Analytics" iconRight="caret-right" onPress={() => RG.go('analytics')} />}>
+      <Section title="Weight trend" sub={wl.length >= 2 && wl.length < 6
+        ? `Based on ${wl.length} weigh-ins. Weigh in a few mornings a week for a steadier trend.`
+        : '7-day average over the last 8 weeks. Single days are just water and food.'} right={<Btn variant="ghost" title="Analytics" iconRight="caret-right" onPress={() => RG.go('analytics')} />}>
         <Card gap={8}>
           {ws.length >= 2 ? <>
             <Row gap={20} wrap>
               <View><T size={26} tab>{bw(trendNow)} <T size={13} color={C.n500}>{wu}</T></T><Muted size={11}>Trend now</Muted></View>
               <View><T size={26} tab>{delta(trendThen, trendNow, bw, wu) || '—'}</T><Muted size={11}>{`Since ${RG.fmtShort(wl[0].date)}`}</Muted></View>
             </Row>
-            <LineChart w={600} h={140} height={150} series={[{ points: RG.pts(ws, 600, 140, lo, hi), color: C.n700, width: 1 }, { points: RG.pts(av, 600, 140, lo, hi), color: C.accent, width: 2.4 }]} />
+            <LineChart w={600} h={140} height={150} series={[{ points: line('kg'), color: C.n700, width: 1 }, { points: line('avg'), color: C.accent, width: 2.4 }]} />
           </> : <Muted size={13}>Log your weight on a couple of days (Today › Weight) to see your trend here.</Muted>}
         </Card>
       </Section>
