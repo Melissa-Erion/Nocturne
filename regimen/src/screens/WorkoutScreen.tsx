@@ -2,7 +2,7 @@
    target, its sets and a big "Log set" button, then "Up next". Moves to the next exercise when one is finished.
    Timers are computed from timestamps (active.startedAt / active.restEnd), so they stay correct after backgrounding. */
 import { useEffect, useState } from 'react';
-import { AppState, Linking, Pressable, ScrollView, Vibration, View, type PressableStateCallbackType } from 'react-native';
+import { AppState, Linking, Pressable, ScrollView, useWindowDimensions, Vibration, View, type PressableStateCallbackType } from 'react-native';
 import type { ActiveWorkout, PlanItem, Workout } from '@/domain/types';
 import { useRG } from '@/store/rg';
 import {
@@ -17,7 +17,9 @@ const FEELS = ['Good', 'Discomfort', 'Pain', 'Poor form'];
 const fmtT = (ms: number) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const blankItem = (exId: string): PlanItem => ({ id: '', exId, sets: 3, repMin: 8, repMax: 12, rir: 2, rest: 90, tempo: '', warmups: 0, superset: '', notes: '', replaced: [] });
 // set-row column widths (prototype grid: 40px 1fr 1fr 64px 52px 30px, gap 6)
-const COL = { label: 40, rir: 64, done: 52, rm: 30 };
+const COL_WIDE = { label: 40, rir: 64, done: 52, rm: 30 };
+/** Small phones: slimmer side columns so the weight and reps boxes have room for "137.5". */
+const COL_NARROW = { label: 30, rir: 46, done: 44, rm: 24 };
 
 /** Re-render twice a second while a session runs, and immediately when the app returns to the foreground. */
 function useClock(on: boolean) {
@@ -79,6 +81,8 @@ function Idle() {
 
 function Running({ A }: { A: ActiveWorkout }) {
   const RG = useRG();
+  const narrow = useWindowDimensions().width < 420;
+  const COL = narrow ? COL_NARROW : COL_WIDE;
   const [info, setInfo] = useState<Record<string, boolean>>({});
   const [sub, setSub] = useState<Record<string, boolean>>({});
   const [subPerm, setSubPerm] = useState<Record<string, boolean>>({});
@@ -163,8 +167,9 @@ function Running({ A }: { A: ActiveWorkout }) {
           </Row>
           <Muted size={11}>{`${doneW} of ${totalW} working sets`}</Muted>
         </View>
-        <Btn icon={paused ? 'play' : 'pause'} iconFill={paused} title={paused ? 'Resume' : 'Pause'} label={paused ? 'Resume workout' : 'Pause workout'}
-          style={{ paddingVertical: 10, paddingHorizontal: 14 }} onPress={() => (paused ? RG.resumeWorkout() : RG.pauseWorkout())} />
+        {/* small phones: icon-only Pause so the workout name keeps its line */}
+        <Btn icon={paused ? 'play' : 'pause'} iconFill={paused} title={narrow ? undefined : paused ? 'Resume' : 'Pause'} label={paused ? 'Resume workout' : 'Pause workout'} iconOnly={narrow}
+          style={narrow ? { width: 44, height: 44 } : { paddingVertical: 10, paddingHorizontal: 14 }} onPress={() => (paused ? RG.resumeWorkout() : RG.pauseWorkout())} />
         {/* phones: Finish lives at the bottom and on the last "Log" button, so the fixed header stays short */}
         {wide && <Btn variant="primary" icon="flag-checkered" title="Finish" style={{ paddingVertical: 10, paddingHorizontal: 16 }} onPress={() => setDlg('finish')} />}
       </Row>

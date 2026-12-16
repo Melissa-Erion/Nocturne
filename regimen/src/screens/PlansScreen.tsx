@@ -200,7 +200,7 @@ export default function PlansScreen() {
   if (!plan) {
     return (
       <Screen>
-        <View style={{ marginRight: 'auto' }}><Muted>You build the plan. Regimen schedules it and tracks progress.</Muted><H size={28} style={{ marginTop: 2 }}>Workout Plans</H></View>
+        <View style={{ marginRight: 'auto', flexShrink: 1, minWidth: 0 }}><Muted>You build the plan. Regimen schedules it and tracks progress.</Muted><H size={28} style={{ marginTop: 2 }}>Workout Plans</H></View>
         <Row><Btn icon="plus" title="New plan" onPress={newPlan} /></Row>
       </Screen>
     );
@@ -209,7 +209,7 @@ export default function PlansScreen() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
-        <View style={{ marginRight: 'auto' }}>
+        <View style={{ marginRight: 'auto', flexShrink: 1, minWidth: 0 }}>
           <Muted>You build the plan. Regimen schedules it and tracks progress.</Muted>
           <H size={28} style={{ marginTop: 2 }}>Workout Plans</H>
         </View>

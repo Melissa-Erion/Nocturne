@@ -142,7 +142,7 @@ export default function SettingsScreen() {
     <Screen>
       <View style={{ gap: 16, maxWidth: 1000, width: '100%' }}>
         <Row gap={12} wrap align="flex-end">
-          <View style={{ marginRight: 'auto' }}>
+          <View style={{ marginRight: 'auto', flexShrink: 1, minWidth: 0 }}>
             <Muted>Changes save instantly. History is never overwritten.</Muted>
             <H size={28} style={{ marginTop: 2 }}>Settings</H>
           </View>

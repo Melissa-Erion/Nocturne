@@ -39,7 +39,7 @@ export default function ProgressScreen() {
   return (
     <Screen>
       <Row gap={12} wrap align="flex-end">
-        <View style={{ marginRight: 'auto', gap: 2 }}>
+        <View style={{ marginRight: 'auto', gap: 2, flexShrink: 1, minWidth: 0 }}>
           <H size={28}>Progress</H>
           <Muted size={13}>{cis.length ? `${cis.length} check-in${cis.length > 1 ? 's' : ''} · next check-in ${RG.fmtD(RG.nextCheckIn())}` : 'Check in every week or two to see how things are changing.'}</Muted>
         </View>
