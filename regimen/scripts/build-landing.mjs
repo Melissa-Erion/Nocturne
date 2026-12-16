@@ -23,6 +23,24 @@ fill(out);
 const guideUrls = buildGuides(out, SITE);
 const sm = join(out, 'sitemap.xml');
 writeFileSync(sm, readFileSync(sm, 'utf8').replace('</urlset>', guideUrls.map(u => `  <url><loc>${SITE}${u}</loc><lastmod>${DATE}</lastmod><changefreq>monthly</changefreq><priority>${u === '/guides/' ? '0.8' : '0.6'}</priority></url>\n`).join('') + '</urlset>'));
+// Visit counter (landing/track.js): fill in the backend address (the same publishable values the app uses)
+// and load it on every site page. The app (dist/app) is left alone; it has its own usage events.
+const env = Object.fromEntries(readFileSync(new URL('../.env', import.meta.url), 'utf8').split('\n')
+  .map(l => l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/)).filter(Boolean).map(m => [m[1], m[2]]));
+const SB_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+const SB_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY ?? env.EXPO_PUBLIC_SUPABASE_KEY ?? '';
+const tj = join(out, 'track.js');
+writeFileSync(tj, readFileSync(tj, 'utf8').replace('{{SB_URL}}', SB_URL).replace('{{SB_KEY}}', SB_KEY));
+const tag = dir => {
+  for (const f of readdirSync(dir)) {
+    const p = join(dir, f);
+    if (statSync(p).isDirectory()) { if (f !== 'app') tag(p); continue; }
+    if (!f.endsWith('.html') || (dir === out && f === '404.html')) continue; // 404.html is the app's deep-link fallback
+    const h = readFileSync(p, 'utf8');
+    if (!h.includes('/track.js') && h.includes('</body>')) writeFileSync(p, h.replace('</body>', '<script src="/track.js" defer></script>\n</body>'));
+  }
+};
+tag(out);
 // Custom domain for GitHub Pages.
 const host = new URL(SITE).host;
 if (!host.endsWith('github.io')) writeFileSync(join(out, 'CNAME'), host + '\n');
