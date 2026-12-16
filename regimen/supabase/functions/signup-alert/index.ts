@@ -8,6 +8,8 @@
 // (sent after their subscriptions row is set to 'comp').
 // Body {"error": {…}} emails the owner an app error report (from the client_errors trigger,
 // migrations/20261216000000_client_errors.sql, which also limits how often this is sent).
+// Body {"report": {"week": …, "prev": …}} emails the owner the weekly website summary
+// (cron job site-report-weekly, migrations/20261216010000_site_events.sql).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
@@ -31,7 +33,8 @@ Deno.serve(async req => {
   if (!key) return json({ skipped: "RESEND_API_KEY is not set" });
   const from = (await secret("email_from")) || "Regimen <hello@regimenfit.ca>";
   const b = await req.json().catch(() => ({})) as { test?: boolean; email?: string; name?: string; provider?: string; created_at?: string; grant?: { email?: string; name?: string };
-    error?: { kind?: string; message?: string; stack?: string; screen?: string; app_version?: string; user_agent?: string; user_email?: string; internal?: boolean; seen_24h?: number; created_at?: string } };
+    error?: { kind?: string; message?: string; stack?: string; screen?: string; app_version?: string; user_agent?: string; user_email?: string; internal?: boolean; seen_24h?: number; created_at?: string };
+    report?: { week?: object; prev?: object } };
   const send = async (to: string, subject: string, html: string, text: string) => {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -77,6 +80,34 @@ Deno.serve(async req => {
       (e.stack ? `<pre style="white-space:pre-wrap;font-size:12px;background:#f3efe7;padding:12px;border-radius:8px">${esc(e.stack)}</pre>` : "") +
       `<p style="color:#75727f">${esc(note)}</p></div>`;
     return await send(to, `Regimen error: ${String(e.message || "unknown").slice(0, 80)}`, html, text);
+  }
+
+  if (b.report) {
+    type S = { visits?: number; page_views?: number; phone_share?: number | null; app_clicks?: number; signups?: number;
+      sources?: { source: string; visits: number; to_app: number }[]; pages?: { path: string; views: number }[]; buttons?: { label: string; clicks: number }[] };
+    const w = (b.report.week || {}) as S, p = (b.report.prev || {}) as S;
+    const n = (x?: number) => Number(x || 0);
+    const vs = (a?: number, c?: number) => { const d = n(a) - n(c); return d === 0 ? "same as last week" : `${d > 0 ? "+" : ""}${d} vs last week`; };
+    const pct = (a?: number, c?: number) => n(c) ? `${Math.round(100 * n(a) / n(c))}%` : "—";
+    const head = [
+      `Visits: ${n(w.visits)} (${vs(w.visits, p.visits)})`,
+      `Tapped "Start free" / opened the app: ${n(w.app_clicks)} (${pct(w.app_clicks, w.visits)} of visits)`,
+      `New sign-ups: ${n(w.signups)} (${vs(w.signups, p.signups)})`,
+      `Page views: ${n(w.page_views)} · On a phone: ${w.phone_share == null ? "—" : `${w.phone_share}%`}`,
+    ];
+    const list = (title: string, rows: string[]) => rows.length ? [title, ...rows.map(r => `  • ${r}`)] : [title, "  • none yet"];
+    const body = [
+      ...list("Where visitors came from:", (w.sources || []).map(s => `${s.source}: ${s.visits} visit${s.visits === 1 ? "" : "s"}, ${s.to_app} went to the app`)),
+      ...list("Most viewed pages:", (w.pages || []).map(x => `${x.path}: ${x.views}`)),
+      ...list("Buttons and links tapped:", (w.buttons || []).map(x => `${x.label}: ${x.clicks}`)),
+    ];
+    const note = "Last 7 days on regimenfit.ca. People already signed in to the app aren't counted, so these are new visitors. \"direct\" means typed in, a bookmark, or an app that hides where the link was (Instagram often does: use regimenfit.ca/?utm_source=instagram in your bio).";
+    const text = `${head.join("\n")}\n\n${body.join("\n")}\n\n${note}`;
+    const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.55;color:#15161d;max-width:600px">` +
+      `<p style="font-size:17px">${head.map(esc).join("<br>")}</p>` +
+      `<p>${body.map(l => l.startsWith("  •") ? `&nbsp;&nbsp;${esc(l.trim())}` : `<b>${esc(l)}</b>`).join("<br>")}</p>` +
+      `<p style="color:#75727f;font-size:13px">${esc(note)}</p></div>`;
+    return await send(to, `Regimen this week: ${n(w.visits)} visits, ${n(w.signups)} sign-up${n(w.signups) === 1 ? "" : "s"}`, html, text);
   }
 
   const email = b.test ? "test@example.com" : String(b.email || "unknown");
