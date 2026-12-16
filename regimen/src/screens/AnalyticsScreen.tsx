@@ -25,13 +25,15 @@ export default function AnalyticsScreen() {
   const lastOf = <X,>(a: X[]) => a[a.length - 1];
 
   // body weight
-  const ws = S.weights.map(w => w.kg); const hasW = ws.length >= 2;
-  const av = RG.rolling(ws, roll).map(v => v ?? 0);
+  // Trend = average of the weigh-ins in the last `roll` days up to each one (by date, not by count).
+  const wt = RG.weightTrend(S.weights, roll); const ws = wt.map(w => w.kg); const hasW = ws.length >= 2;
+  const av = wt.map(w => w.avg);
   const lo = Math.min(...ws) - 0.3, hi = Math.max(...ws) + 0.3;
-  const days = hasW ? Math.max(7, RG.diff(S.weights[0].date, T0)) : 7;
-  const tot = hasW ? lastOf(av) - av[Math.min(av.length - 1, roll - 1)] : 0;
-  const rate = tot / (Math.max(1, days - roll + 1) / 7);
+  const tot = hasW ? lastOf(av) - av[0] : 0;
+  const span = hasW ? RG.diff(wt[0].date, lastOf(wt).date) : 0;
+  const rate = tot / (Math.max(7, span) / 7);
   const weeklyPct = hasW && lastOf(av) ? Math.abs(rate) / lastOf(av) * 100 : 0;
+  const wLine = (k: 'kg' | 'avg') => hasW ? RG.datePts(wt.map(w => ({ date: w.date, v: w[k] })), wt[0].date, T0, 600, 160, lo, hi) : '';
 
   // measurements
   const cis = S.checkins.slice().sort((a, b) => a.date < b.date ? -1 : 1);
@@ -87,7 +89,7 @@ export default function AnalyticsScreen() {
                 <View><Big>{sgn(rate)}</Big><Muted size={11}>{wu} per week, avg</Muted></View>
                 <View><Big>{sgn(tot) + ' ' + wu}</Big><Muted size={11}>since start</Muted></View>
               </Row>
-              <LineChart w={600} h={160} height={170} series={[{ points: RG.pts(ws, 600, 160, lo, hi), color: C.n700, width: 1 }, { points: RG.pts(av, 600, 160, lo, hi), color: C.accent, width: 2.4 }]} />
+              <LineChart w={600} h={160} height={170} series={[{ points: wLine('kg'), color: C.n700, width: 1 }, { points: wLine('avg'), color: C.accent, width: 2.4 }]} />
               <Muted>{`Trend is changing about ${weeklyPct.toFixed(2)}% of body weight per week. ${weeklyPct > 1 ? 'Faster than 1% a week is aggressive; consider raising calories slightly. This is not medical advice.' : 'That is a sustainable pace for most people.'} Daily readings (grey) include water and food; judge progress by the line.`}</Muted>
               {weeklyPct > 1 && <Row gap={6}><Icon name="warning" size={14} color={C.a300} /><T size={12} color={C.a300}>More than 1% of body weight per week</T></Row>}
               <NotMedical text={RG.NOT_MEDICAL} />
