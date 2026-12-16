@@ -106,18 +106,33 @@ export default function SettingsScreen() {
     setDel({}); setDelText(''); RG.toast('Selected history deleted.');
   };
 
+  // On the website, reminders go out by email (supabase/functions/reminder-emails); push needs the phone app.
+  const web = Platform.OS === 'web';
+  const FREQS = ['Daily', 'Training days', ...['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `Weekly · ${d}`), ...['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `Every 2 weeks · ${d}`)];
+  const pushOnly = (freq: string) => /Every 2 h|When missed/i.test(freq);
   const reminderRows = S.reminders.map((r, i) => {
     const u = (fn: (x: typeof r) => void) => RG.update(s => { const x = s.reminders[i]; if (x) fn(x); });
+    const freqOpts = FREQS.includes(r.freq) ? FREQS : [r.freq, ...FREQS];
+    const channel = web
+      ? (pushOnly(r.freq)
+        ? <Muted key="c" size={12}>Phone app only</Muted>
+        : <Select key="c" value={/email/i.test(r.channel) ? 'Email' : 'Off'} options={['Email', 'Off']} title="Email this reminder"
+            onChange={v => u(x => { x.channel = v === 'Email' ? (/push/i.test(x.channel) ? 'Push + email' : 'Email') : (/push/i.test(x.channel) ? 'Push' : 'In-app only'); })} />)
+      : <Select key="c" value={r.channel} options={['Push', 'Email', 'Push + email', 'In-app only']} onChange={v => u(x => { x.channel = v; })} title="Channel" />;
     return {
       key: r.id,
       cells: [
         <Check key="on" checked={r.enabled} onChange={() => u(x => { x.enabled = !x.enabled; })} />,
         <T key="t" size={14}>{r.type}</T>,
         <TimeInput key="tm" value={r.time} onChange={v => u(x => { x.time = v; })} style={{ width: 150 }} />,
-        <Input key="f" value={r.freq} onChange={v => u(x => { x.freq = v; })} style={{ minWidth: 150 }} />,
-        <Select key="c" value={r.channel} options={['Push', 'Email', 'Push + email', 'In-app only']} onChange={v => u(x => { x.channel = v; })} title="Channel" />,
-        <Select<number> key="s" value={r.snooze} options={[{ value: 0, label: 'None' }, { value: 10, label: '10 min' }, { value: 15, label: '15 min' }, { value: 30, label: '30 min' }, { value: 60, label: '1 h' }]} onChange={v => u(x => { x.snooze = v; })} title="Snooze" />,
-        <Check key="r" checked={r.reschedule} onChange={() => u(x => { x.reschedule = !x.reschedule; })} />,
+        pushOnly(r.freq)
+          ? <T key="f" size={13} color={C.n400}>{r.freq}</T>
+          : <Select key="f" value={r.freq} options={freqOpts} onChange={v => u(x => { x.freq = v; })} title="Frequency" />,
+        channel,
+        ...(web ? [] : [
+          <Select<number> key="s" value={r.snooze} options={[{ value: 0, label: 'None' }, { value: 10, label: '10 min' }, { value: 15, label: '15 min' }, { value: 30, label: '30 min' }, { value: 60, label: '1 h' }]} onChange={v => u(x => { x.snooze = v; })} title="Snooze" />,
+          <Check key="r" checked={r.reschedule} onChange={() => u(x => { x.reschedule = !x.reschedule; })} />,
+        ]),
       ],
     };
   });
@@ -289,7 +304,7 @@ export default function SettingsScreen() {
               {Platform.OS === 'web' ? (
                 <>
                   <Icon name="info" size={14} color={C.n500} />
-                  <Muted style={{ flex: 1, minWidth: 220 }}>The web app can't schedule background reminders. Install the Regimen mobile app to get them as notifications; your settings here carry over.</Muted>
+                  <Muted style={{ flex: 1, minWidth: 220 }}>{`Reminders set to Email are sent to ${useUI.getState().email || 'your account email'} at their time (in your time zone), and each email has a link to stop it. Phone notifications will come with the Regimen phone app; your settings here carry over.`}</Muted>
                 </>
               ) : (
                 <>
@@ -298,8 +313,9 @@ export default function SettingsScreen() {
                 </>
               )}
             </Row>
-            <Table minWidth={860}
-              cols={[{ label: 'On', flex: 0.4 }, { label: 'Reminder', flex: 1.6 }, { label: 'Time', flex: 1 }, { label: 'Frequency', flex: 1.6 }, { label: 'Channel', flex: 1.3 }, { label: 'Snooze', flex: 1 }, { label: 'Reschedule if missed', flex: 1.1 }]}
+            <Table minWidth={web ? 640 : 860}
+              cols={[{ label: 'On', flex: 0.4 }, { label: 'Reminder', flex: 1.6 }, { label: 'Time', flex: 1 }, { label: 'Frequency', flex: 1.6 }, { label: web ? 'Email' : 'Channel', flex: 1.3 },
+                ...(web ? [] : [{ label: 'Snooze', flex: 1 }, { label: 'Reschedule if missed', flex: 1.1 }])]}
               rows={reminderRows} />
           </Card>
         )}
