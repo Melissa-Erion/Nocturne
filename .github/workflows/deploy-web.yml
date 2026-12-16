@@ -28,6 +28,8 @@ jobs:
       EXPO_BASE_URL: /app
       EXPO_PUBLIC_BASE_URL: /app
       SITE_URL: https://regimenfit.ca
+      # Shown in error alerts so you can tell which release an error came from.
+      EXPO_PUBLIC_APP_VERSION: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
