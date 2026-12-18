@@ -2,7 +2,7 @@
    Works from a blank profile (new account: name '', weight/height/age null, empty lists). */
 import { useEffect, useState } from 'react';
 import { track } from '@/lib/track';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { newUserState } from '@/domain/seed';
 import type { Profile, State } from '@/domain/types';
 import type { IconName } from '@/ui/icons';
@@ -22,6 +22,8 @@ interface Draft {
   trainingDays: number[]; duration: N; workoutTime: string; location: string; equipment: string[]; priorities: string[];
   kcal: N; protein: N; carbs: N; fat: N; rest: { kcal: N; protein: N; carbs: N; fat: N } | null; meals: N; dietPrefs: string[]; allergies: string; exclude: string;
   checkInDay: number; checkInFreq: string; remLead: number; weighTime: string; quietStart: string; quietEnd: string;
+  /** Website only: email the workout and weigh-in reminders (push needs the phone app). */
+  emailRem: boolean;
   likes: string[];
 }
 
@@ -63,6 +65,7 @@ export default function OnboardingScreen() {
       allergies: (P.allergies || []).join(', '), exclude: (P.exclude || []).join(', '),
       likes: (P.mealFoods || []).flat().filter((x, i, a) => a.indexOf(x) === i),
       checkInDay: Number(P.checkInDay) || 0, checkInFreq: P.checkInFreq || 'Weekly', remLead: 120, weighTime: '07:15', quietStart: P.quietStart || '22:00', quietEnd: P.quietEnd || '07:00',
+      emailRem: RG.s.reminders.some(r => (r.id === 'r1' || r.id === 'r6') && /email/i.test(r.channel)),
     };
   });
   const setD = (patch: Partial<Draft>) => setDraft(x => ({ ...x, ...patch }));
@@ -148,6 +151,8 @@ export default function OnboardingScreen() {
       if (r1) { r1.enabled = d.remLead !== 0; if (d.remLead) r1.time = hm(toMin(d.workoutTime) - d.remLead); }
       const r2 = s.reminders.find(r => r.id === 'r2') || s.reminders.find(r => r.type === 'Start workout'); if (r2) r2.time = d.workoutTime;
       const r6 = s.reminders.find(r => r.id === 'r6') || s.reminders.find(r => r.type === 'Weight log'); if (r6) r6.time = d.weighTime;
+      // On the website reminders arrive by email (supabase/functions/reminder-emails).
+      if (Platform.OS === 'web') for (const r of [r1, r6]) if (r) r.channel = d.emailRem ? (/push/i.test(r.channel) ? 'Push + email' : 'Email') : r.channel.replace(/\s*\+\s*email/i, '').replace(/^email$/i, 'Push');
       Object.keys(s.days).forEach(k => { if (k > RG.TODAY) delete s.days[k]; });
     });
     RG.setMealsPerDay(meals); // meal times for any new meals, and today's meals re-portioned to the new targets
@@ -182,7 +187,7 @@ export default function OnboardingScreen() {
     ['Diet', [d.dietPrefs.join(', '), d.allergies && 'allergies: ' + d.allergies, d.exclude && 'exclude: ' + d.exclude].filter(Boolean).join(' · ') || 'No restrictions'],
     ['Foods you like', d.likes.map(id => RG.food(id)?.name.split(',')[0]).filter(Boolean).join(', ') || '—'],
     ['Check-ins', `${d.checkInFreq} on ${RG.DFULL[d.checkInDay]}`],
-    ['Workout reminder', d.remLead ? `${d.remLead >= 60 ? d.remLead / 60 + ' h' : d.remLead + ' min'} before (${RG.clock(hm(toMin(d.workoutTime) - d.remLead))})` : 'Off'],
+    ['Workout reminder', d.remLead ? `${d.remLead >= 60 ? d.remLead / 60 + ' h' : d.remLead + ' min'} before (${RG.clock(hm(toMin(d.workoutTime) - d.remLead))})${Platform.OS === 'web' ? (d.emailRem ? ' · by email' : ' · email off') : ''}` : 'Off'],
     ['Quiet hours', `${RG.clock(d.quietStart)}–${RG.clock(d.quietEnd)}`],
   ];
 
@@ -316,6 +321,7 @@ export default function OnboardingScreen() {
         )}
 
         {step === 6 && (
+          <>
           <Grid min={180} gap={12}>
             <Field label="Check-in day"><Select<number> value={d.checkInDay} options={RG.DFULL.map((l, i) => ({ value: i, label: l }))} onChange={set('checkInDay')} height={44} title="Check-in day" /></Field>
             <Field label="Check-in frequency"><Select value={d.checkInFreq} options={['Weekly', 'Biweekly', 'Monthly']} onChange={set('checkInFreq')} height={44} title="Check-in frequency" /></Field>
@@ -324,6 +330,13 @@ export default function OnboardingScreen() {
             <Field label="Quiet hours from"><TimeInput value={d.quietStart} onChange={set('quietStart')} height={44} /></Field>
             <Field label="Quiet hours until"><TimeInput value={d.quietEnd} onChange={set('quietEnd')} height={44} /></Field>
           </Grid>
+          {Platform.OS === 'web' && (
+            <View style={{ gap: 4 }}>
+              <Check checked={d.emailRem} onChange={() => setD({ emailRem: !d.emailRem })} label="Email me my workout and weigh-in reminders" />
+              <Muted size={12}>On the website, reminders come by email. You can turn each one on or off later in Settings › Reminders.</Muted>
+            </View>
+          )}
+          </>
         )}
 
         {step === 7 && (

@@ -42,12 +42,14 @@ export function SampleBanner() {
   return (
     <Banner>
       <Icon name="info" size={18} color={C.accent} />
-      <View style={{ flex: 1, minWidth: 220 }}>
-        <T size={14} w={500}>You're exploring sample data</T>
-        <T size={13} color={C.n300}>Everything here is a demo. When you're ready, remove it and set up your own plan.</T>
+      <View style={{ flex: 1, minWidth: 220, flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+        <View style={{ flex: 1 }}>
+          <T size={14} w={500}>You're exploring sample data</T>
+          <T size={13} color={C.n300}>Everything here is a demo. When you're ready, remove it and set up your own plan.</T>
+        </View>
+        <Btn variant="ghost" iconOnly icon="x" color={C.n400} label="Hide for now" onPress={() => setHidden(true)} style={{ marginTop: -6, marginRight: -6 }} />
       </View>
       <RemoveSampleButton size="sm" />
-      <Btn variant="ghost" iconOnly icon="x" color={C.n400} label="Hide for now" onPress={() => setHidden(true)} />
     </Banner>
   );
 }

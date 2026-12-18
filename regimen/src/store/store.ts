@@ -183,6 +183,8 @@ async function loadFor(userId: string | null, email: string | null) {
   // Pounds users still on the metric default increments get whole-pound defaults (no-op otherwise).
   if (S.profile.units === 'imperial') setUnits(S.profile, 'imperial');
   ensureFuture(ctx());
+  // Remember this device's time zone (used to send email reminders at the right local time).
+  try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz && S.profile.timeZone !== tz) S.profile.timeZone = tz; } catch { /* very old browser */ }
   useUI.setState({ phase: 'ready' });
   refreshSubscription();
   if (userId) saveSource(userId);

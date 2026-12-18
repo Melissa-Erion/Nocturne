@@ -71,7 +71,7 @@ export default function AnalyticsScreen() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
-        <View style={{ marginRight: 'auto' }}>
+        <View style={{ marginRight: 'auto', flexShrink: 1, minWidth: 0 }}>
           <Muted>Trends over the last 6 weeks · single days are noise</Muted>
           <H size={28} style={{ marginTop: 2 }}>Analytics</H>
         </View>

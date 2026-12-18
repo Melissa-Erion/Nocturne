@@ -262,6 +262,8 @@ export interface Profile {
   dayTimes?: Record<string, string>;
   /** How times are shown: 12-hour with AM/PM (default) or 24-hour. Stored values are always "HH:MM". */
   clock?: '12h' | '24h';
+  /** IANA time zone of the device (e.g. America/Edmonton), so email reminders go out at the right local time. */
+  timeZone?: string;
   quoteTone: string;
   onboarded: boolean;
   /** The guided app tour was finished or skipped. */

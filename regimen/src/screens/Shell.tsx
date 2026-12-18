@@ -206,8 +206,7 @@ function TabBar({ tab, active, bottom }: { tab: TabId | null; active: boolean; b
 function Sections({ route, pages, wide }: { route: Route; pages: [Route, string][]; wide: boolean }) {
   const access = useAccess();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}
-      contentContainerStyle={{ gap: wide ? 6 : 5, paddingHorizontal: wide ? 28 : 14, paddingTop: 12, paddingBottom: 2 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: wide ? 6 : 5, paddingHorizontal: wide ? 28 : 14, paddingTop: 12, paddingBottom: 2 }}>
       {pages.map(([id, l]) => {
         const on = id === route; const locked = access.enforced && !access.canOpen(id);
         return (
@@ -219,7 +218,7 @@ function Sections({ route, pages, wide }: { route: Route; pages: [Route, string]
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }
 

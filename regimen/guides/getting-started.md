@@ -40,6 +40,8 @@ Regimen suggests calories, protein, carbs and fat from your answers. Protein is 
 
 Pick a weekly, every-two-weeks or monthly check-in day, when you'd like a workout reminder, a time for your morning weigh-in reminder, and quiet hours when Regimen stays silent.
 
+On regimenfit.ca, reminders arrive **by email**. Tick **Email me my workout and weigh-in reminders** to get those two, and turn any other reminder's email on or off in **Me › Settings › Reminders**. Every reminder email has a link at the bottom to stop it.
+
 ![Step 5: check-ins and reminders](/img/app/onboarding-5.webp)
 
 ## 6. Review and save

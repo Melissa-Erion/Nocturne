@@ -23,7 +23,7 @@ export default function PrepScreen() {
   return (
     <Screen>
       <Row gap={12} wrap align="flex-end">
-        <View style={{ marginRight: 'auto', gap: 2 }}>
+        <View style={{ marginRight: 'auto', gap: 2, flexShrink: 1, minWidth: 0 }}>
           <H size={28}>Meal prep</H>
           <Muted size={13}>Cook once for the next few days. Amounts come from your meal plan and update when it changes.</Muted>
         </View>
@@ -76,9 +76,9 @@ function PlanPrepCard() {
         <T size={14} w={500} style={{ width: 70 }}>Days</T>
         <Seg<number> value={days} onChange={v => RG.update(s => { s.profile.prepDays = v; })} options={[{ value: 3, label: '3' }, { value: 4, label: '4' }, { value: 5, label: '5' }, { value: 7, label: '7' }]} />
       </Row>
-      <Row gap={10} wrap>
-        <T size={14} w={500} style={{ width: 70 }}>Meals</T>
-        {tgs.map((t, i) => <Chip key={i} label={t.label} on={slots.includes(i)} onPress={() => toggle(i)} />)}
+      <Row gap={10} align="flex-start">
+        <T size={14} w={500} style={{ width: 70, marginTop: 8 }}>Meals</T>
+        <Row gap={8} wrap style={{ flex: 1 }}>{tgs.map((t, i) => <Chip key={i} label={t.label} on={slots.includes(i)} onPress={() => toggle(i)} />)}</Row>
       </Row>
 
       {!plan.boxes.length ? <Muted size={13}>Nothing left to prep for those days. Choose more days or other meals.</Muted> : <>
