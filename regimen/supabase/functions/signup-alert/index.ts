@@ -10,6 +10,7 @@
 // migrations/20261216000000_client_errors.sql, which also limits how often this is sent).
 // Body {"report": {"week": …, "prev": …}} emails the owner the weekly website summary
 // (cron job site-report-weekly, migrations/20261216010000_site_events.sql).
+// Body {"message": {"to", "subject", "text", "html"?}} sends a one-off email to a user (replies go to support@).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
@@ -34,7 +35,8 @@ Deno.serve(async req => {
   const from = (await secret("email_from")) || "Regimen <hello@regimenfit.ca>";
   const b = await req.json().catch(() => ({})) as { test?: boolean; email?: string; name?: string; provider?: string; created_at?: string; grant?: { email?: string; name?: string };
     error?: { kind?: string; message?: string; stack?: string; screen?: string; app_version?: string; user_agent?: string; user_email?: string; internal?: boolean; seen_24h?: number; created_at?: string };
-    report?: { week?: object; prev?: object } };
+    report?: { week?: object; prev?: object };
+    message?: { to?: string; subject?: string; text?: string; html?: string; reply_to?: string } };
   const send = async (to: string, subject: string, html: string, text: string) => {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -43,6 +45,17 @@ Deno.serve(async req => {
     const out = await r.text();
     return json({ sent: r.ok, status: r.status, resend: out.slice(0, 300) }, r.ok ? 200 : 502);
   };
+
+  // One-off message to a user, written by the owner (e.g. a check-in after sign-up). Replies go to support@.
+  if (b.message) {
+    const m = b.message; const to = String(m.to || "");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || !m.subject || !m.text) return json({ error: "message.to, subject and text are required" }, 400);
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [to], subject: m.subject, text: m.text, html: m.html || undefined, reply_to: m.reply_to || "support@regimenfit.ca" }),
+    });
+    return json({ sent: r.ok, status: r.status, resend: (await r.text()).slice(0, 300) }, r.ok ? 200 : 502);
+  }
 
   if (b.grant) {
     const to = String(b.grant.email || "");

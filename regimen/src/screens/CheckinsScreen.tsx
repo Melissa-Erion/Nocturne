@@ -109,7 +109,7 @@ export default function CheckinsScreen() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
-        <View style={{ marginRight: 'auto' }}>
+        <View style={{ marginRight: 'auto', flexShrink: 1, minWidth: 0 }}>
           <Row gap={4}><Icon name="lock-simple" size={12} color={C.n500} /><Muted>{`Private · ${P.checkInFreq} on ${RG.DFULL[P.checkInDay] ?? ''} · next ${RG.fmtD(RG.nextCheckIn())}`}</Muted></Row>
           <H size={28} style={{ marginTop: 2 }}>Progress Check-Ins</H>
         </View>

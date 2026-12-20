@@ -31,7 +31,7 @@ export default function NutritionScreen() {
     <Screen>
       {/* header */}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
-        <View style={{ marginRight: 'auto' }}>
+        <View style={{ marginRight: 'auto', flexShrink: 1, minWidth: 0 }}>
           <Muted>{`${day.type === 'training' ? 'Training day' : 'Rest day'} · ${tgs.length} meals · ${tLabel}`}</Muted>
           <H size={28} style={{ marginTop: 2 }}>Macros &amp; water</H>
         </View>

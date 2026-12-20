@@ -124,7 +124,7 @@ export default function PhotosScreen() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
-        <View style={{ marginRight: 'auto' }}>
+        <View style={{ marginRight: 'auto', flexShrink: 1, minWidth: 0 }}>
           <Muted>Private by default</Muted>
           <H size={28} style={{ marginTop: 2 }}>Progress Photos</H>
         </View>

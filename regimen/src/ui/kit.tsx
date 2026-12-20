@@ -325,7 +325,7 @@ export function Tabs<V extends string | number>({ value, options, onChange, styl
 export function Check({ checked, onChange, label, style, size = 13 }: { checked: boolean; onChange: (v: boolean) => void; label?: ReactNode; style?: StyleProp<ViewStyle>; size?: number }) {
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={() => onChange(!checked)} hitSlop={8}
-      style={(st: PState) => [{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28 }, focusRing(st), style]}>
+      style={(st: PState) => [{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28, flexShrink: 1, maxWidth: '100%' }, focusRing(st), style]}>
       <View style={[s.box, checked && { backgroundColor: C.accent, borderColor: C.accent }]}>{checked && <Icon name="check" size={11} color={C.bg} />}</View>
       {label != null && (typeof label === 'string' ? <T size={size} style={{ flexShrink: 1 }}>{label}</T> : label)}
     </Pressable>

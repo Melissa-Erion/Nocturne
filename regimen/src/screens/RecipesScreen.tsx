@@ -99,7 +99,7 @@ export default function RecipesScreen() {
   return (
     <Screen>
       <Row gap={12} wrap align="flex-end">
-        <View style={{ marginRight: 'auto' }}>
+        <View style={{ marginRight: 'auto', flexShrink: 1, minWidth: 0 }}>
           <Muted>Recipes, favourites, custom foods and estimates</Muted>
           <H size={28} style={{ marginTop: 2 }}>Recipes &amp; Saved Meals</H>
         </View>

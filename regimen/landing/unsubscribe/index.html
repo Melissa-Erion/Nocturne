@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email reminders | Regimen</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#12131d">
+<link rel="icon" href="/favicon.png" type="image/png">
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/legal.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="/"><i></i>Regimen</a><a class="app" href="/app/">Open the app</a></div></header>
+<main class="wrap">
+<h1 id="h">Stopping this reminder email…</h1>
+<p id="msg">One moment.</p>
+<p><a href="/app/settings">Change all your reminders in Settings › Reminders</a></p>
+</main>
+<script>
+(function () {
+  // Turns email off for the one reminder in this link (from a Regimen reminder email). The link is signed, so
+  // nothing else can be changed with it.
+  var h = document.getElementById('h'), msg = document.getElementById('msg');
+  var q = location.search;
+  if (!/[?&]u=/.test(q) || !/[?&]t=/.test(q)) { h.textContent = 'This link is incomplete'; msg.textContent = 'Open the link from the bottom of a Regimen reminder email, or change your reminders in Settings.'; return; }
+  fetch('{{SB_URL}}/functions/v1/reminder-emails' + q, { method: 'POST' })
+    .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
+    .then(function (x) {
+      if (x.ok) { h.textContent = 'Done. No more emails for this reminder.'; msg.textContent = 'You won’t get “' + (x.b.type || 'this reminder') + '” by email any more. Your other reminders haven’t changed.'; }
+      else { h.textContent = 'That didn’t work'; msg.textContent = (x.b && x.b.error) || 'Please try again, or change your reminders in Settings.'; }
+    })
+    .catch(function () { h.textContent = 'That didn’t work'; msg.textContent = 'Check your connection and reload this page.'; });
+})();
+</script>
+</body>
+</html>
