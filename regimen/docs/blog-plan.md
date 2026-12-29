@@ -13,7 +13,7 @@ Canadian angle where it fits (metric + imperial, CAD prices).
 | 4 | Dec 15 | Progressive overload, explained simply | what is progressive overload | week 3, how-progression-works | drafted |
 | 5 | Dec 22 | How many days a week should you work out? | how many days a week to work out | week 3, move-or-skip-a-workout | drafted |
 | 6 | Dec 29 | Meal prep for fat loss on a budget (Canadian prices) | meal prep for weight loss budget | meal-prep-and-groceries | drafted |
-| 7 | Jan 5 | High-protein grocery list for Canada | high protein grocery list | week 6, how-much-protein | |
+| 7 | Jan 5 | High-protein grocery list for Canada | high protein grocery list | week 6, how-much-protein | drafted |
 | 8 | Jan 12 | Body recomposition: lose fat and build muscle at once | body recomposition | weeks 1, 2, 4 | |
 | 9 | Jan 19 | Why the scale stopped moving (and what to check) | weight loss plateau | week 2, track-your-progress | |
 | 10 | Jan 26 | Full-body vs split workouts: which is right for you? | full body vs split | weeks 3, 5 | |
